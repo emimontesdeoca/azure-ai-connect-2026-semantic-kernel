@@ -2,6 +2,7 @@
   <Project Path="ApiWebApp/ApiWebApp.csproj" Id="b4eded8b-31d9-435d-b155-21b0a0f234f1" />
   <Project Path="AppHost/AppHost.csproj" />
   <Project Path="BlazorWebApp/BlazorWebApp.csproj" />
+  <Project Path="SemanticKernelConsole/SemanticKernelConsole.csproj" Id="bf48f25e-2ede-4762-887a-3cd2a7849511" />
   <Project Path="SemanticKernelFunction/SemanticKernelFunction.csproj" />
   <Project Path="ServiceDefaults/ServiceDefaults.csproj" />
   <Project Path="Shared/Shared.csproj" Id="78e67906-f209-46f1-9b82-1cf98ff5ed61" />
