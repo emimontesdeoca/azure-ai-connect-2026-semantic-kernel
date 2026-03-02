@@ -3,12 +3,17 @@ using BlazorWebApp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddServiceDefaults();
+
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 // Register HttpClient and Exception Reporting Service
-builder.Services.AddHttpClient<IExceptionReportingService, ExceptionReportingService>();
+builder.Services.AddHttpClient<IExceptionReportingService, ExceptionReportingService>(client =>
+{
+    client.BaseAddress = new("https+http://apiservice");
+});
 
 var app = builder.Build();
 
@@ -27,5 +32,7 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+
+app.MapDefaultEndpoints();
 
 app.Run();

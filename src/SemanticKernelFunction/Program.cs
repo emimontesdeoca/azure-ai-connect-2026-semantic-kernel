@@ -8,8 +8,8 @@ var host = new HostBuilder()
     .ConfigureFunctionsWebApplication()
     .ConfigureServices((context, services) =>
     {
-        services.AddApplicationInsightsTelemetryWorkerService();
-        services.ConfigureFunctionsApplicationInsights();
+        //services.AddApplicationInsightsTelemetryWorkerService();
+        //services.ConfigureFunctionsApplicationInsights();
 
         // Configure Semantic Kernel with Azure OpenAI using environment variables
         var endpoint = Environment.GetEnvironmentVariable("OPENAI_ENDPOINT", EnvironmentVariableTarget.User) ?? throw new InvalidOperationException("OPENAI_ENDPOINT environment variable is not configured");
@@ -24,6 +24,7 @@ var host = new HostBuilder()
         services.AddScoped<IExceptionAnalysisService, ExceptionAnalysisService>();
         services.AddScoped<IAlertService, AlertService>();
     })
+    .AddServiceDefaults()
     .Build();
 
 host.Run();

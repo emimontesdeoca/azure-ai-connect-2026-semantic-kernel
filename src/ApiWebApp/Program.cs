@@ -3,10 +3,10 @@ using System.Net.Http.Json;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services
-builder.Services.AddOpenApi();
+builder.AddServiceDefaults();
+
+// Add servicess
 builder.Services.AddHttpClient();
-builder.Services.AddHealthChecks();
 
 // Add CORS for development
 builder.Services.AddCors(options =>
@@ -25,18 +25,10 @@ var app = builder.Build();
 // Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
     app.UseCors();
 }
 
 app.UseHttpsRedirection();
-
-// Health check endpoint
-app.MapHealthChecks("/health")
-.WithName("HealthCheck")
-    .WithSummary("API health status")
-    .WithDescription("Returns the health status of the API. Use this for load balancer health checks, Kubernetes probes, or monitoring systems.")
-    .WithTags("Health");
 
 // Simple endpoint - just send a message
 app.MapPost("/api/report", async (string message, IHttpClientFactory httpClientFactory, IConfiguration configuration, ILogger<Program> logger, CancellationToken cancellationToken) =>
@@ -71,7 +63,7 @@ app.MapPost("/api/report", async (string message, IHttpClientFactory httpClientF
             }
         };
 
-        var functionUrl = configuration["AzureFunction:ExceptionAnalysisUrl"] ?? "http://localhost:7071/api/AnalyzeException";
+        var functionUrl = configuration["AzureFunction:ExceptionAnalysisUrl"] ?? "https+http://functions/api/AnalyzeException";
 
         logger.LogInformation("Analyzing message: {Message}", message);
 
@@ -134,5 +126,7 @@ app.MapPost("/api/report", async (string message, IHttpClientFactory httpClientF
 .ProducesProblem(StatusCodes.Status408RequestTimeout)
 .ProducesProblem(StatusCodes.Status500InternalServerError)
 .ProducesProblem(StatusCodes.Status502BadGateway);
+
+app.MapDefaultEndpoints();
 
 app.Run();
