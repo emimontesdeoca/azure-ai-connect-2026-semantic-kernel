@@ -1,0 +1,203 @@
+﻿@page "/exception-tester"
+@using global::Shared.Models
+@using BlazorWebApp.Services
+@inject IExceptionReportingService ExceptionReportingService
+@inject ILogger<ExceptionTester> Logger
+@rendermode InteractiveServer
+
+<PageTitle>Exception Tester</PageTitle>
+
+<h1>🔧 Level 3 Support - Exception Tester</h1>
+
+<div class="container mt-4">
+	<div class="row">
+		<div class="col-md-6">
+			<div class="card mb-4">
+				<div class="card-header bg-primary text-white">
+					<h4>Predefined Exception Scenarios</h4>
+				</div>
+				<div class="card-body">
+					<div class="d-grid gap-2">
+						<button class="btn btn-success btn-lg" @onclick="ThrowLevel1Exception">
+							✅ Level 1: Password Forgotten
+						</button>
+						<button class="btn btn-warning btn-lg" @onclick="ThrowLevel2Exception">
+							⚠️ Level 2: Can't See Orders
+						</button>
+						<button class="btn btn-danger btn-lg" @onclick="ThrowLevel3PaymentException">
+							🚨 Level 3: Payment Provider Failure
+						</button>
+						<button class="btn btn-danger btn-lg" @onclick="ThrowLevel3ServiceException">
+							🚨 Level 3: Service Error 500
+						</button>
+						<button class="btn btn-dark btn-lg" @onclick="ThrowRandomException">
+							🎲 Random Exception
+						</button>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="col-md-6">
+			<div class="card mb-4">
+				<div class="card-header bg-info text-white">
+					<h4>Custom Exception Generator</h4>
+				</div>
+				<div class="card-body">
+					<div class="mb-3">
+						<label for="customMessage" class="form-label">Exception Message:</label>
+						<textarea class="form-control" id="customMessage" rows="4"
+								  @bind="customExceptionMessage"
+								  placeholder="Enter your custom exception message..."></textarea>
+					</div>
+					<button class="btn btn-primary w-100" @onclick="ThrowCustomException">
+						🔨 Throw Custom Exception
+					</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	@if (lastAnalysisResult != null)
+	{
+		<div class="card mt-4">
+			<div class="card-header @GetHeaderClass(lastAnalysisResult.SupportLevel)">
+				<h4>📊 Last Analysis Result</h4>
+			</div>
+			<div class="card-body">
+				<h5>Support Level: @lastAnalysisResult.SupportLevel</h5>
+				<p><strong>Classification:</strong> @lastAnalysisResult.Classification</p>
+				<p><strong>Severity:</strong> @lastAnalysisResult.Severity</p>
+				<p><strong>Explanation:</strong> @lastAnalysisResult.Explanation</p>
+				@if (lastAnalysisResult.RequiresAlert)
+				{
+					<div class="alert alert-danger" role="alert">
+						🚨 <strong>ALERT TRIGGERED!</strong> This is a Level 3 support issue requiring immediate attention!
+					</div>
+				}
+			</div>
+		</div>
+	}
+
+	@if (!string.IsNullOrEmpty(statusMessage))
+	{
+		<div class="alert @statusAlertClass mt-4" role="alert">
+			@statusMessage
+		</div>
+	}
+</div>
+
+@code {
+	private string customExceptionMessage = "";
+	private ExceptionAnalysisResult? lastAnalysisResult;
+	private string statusMessage = "";
+	private string statusAlertClass = "alert-info";
+
+	private async Task ThrowLevel1Exception()
+	{
+		await HandleException(new InvalidOperationException("User cannot reset password. Reset token has expired. User email: user@example.com"));
+	}
+
+	private async Task ThrowLevel2Exception()
+	{
+		await HandleException(new UnauthorizedAccessException("Customer ID 12345 unable to retrieve order history. Session timeout occurred."));
+	}
+
+	private async Task ThrowLevel3PaymentException()
+	{
+		await HandleException(new Exception("CRITICAL: Payment gateway Stripe returned 503 Service Unavailable. All transactions are failing. Affected customers: 450+"));
+	}
+
+	private async Task ThrowLevel3ServiceException()
+	{
+		await HandleException(new Exception("CRITICAL: Internal API '/api/inventory' returning 500 Internal Server Error. Database connection pool exhausted. System-wide impact."));
+	}
+
+	private async Task ThrowRandomException()
+	{
+		var random = new Random();
+		var exceptions = new[]
+		{
+			new Exception("Null reference exception in product catalog"),
+			new TimeoutException("Database query timeout after 30 seconds"),
+			new ArgumentException("Invalid email format provided"),
+			new NotImplementedException("Feature not yet implemented"),
+			new Exception("Cache server Redis is unavailable - all reads failing")
+		};
+
+		await HandleException(exceptions[random.Next(exceptions.Length)]);
+	}
+
+	private async Task ThrowCustomException()
+	{
+		if (string.IsNullOrWhiteSpace(customExceptionMessage))
+		{
+			statusMessage = "Please enter an exception message";
+			statusAlertClass = "alert-warning";
+			return;
+		}
+
+		await HandleException(new Exception(customExceptionMessage));
+		customExceptionMessage = "";
+	}
+
+	private async Task HandleException(Exception exception)
+	{
+		try
+		{
+			statusMessage = "Analyzing exception...";
+			statusAlertClass = "alert-info";
+
+			var report = new ExceptionReport
+			{
+				Message = exception.Message,
+				StackTrace = exception.StackTrace ?? "Generated from Exception Tester",
+				ExceptionType = exception.GetType().Name,
+				Source = "ExceptionTester",
+				Timestamp = DateTime.UtcNow,
+				UserContext = "Test User",
+				AdditionalData = new Dictionary<string, string>
+				{
+					{ "TestScenario", "Manual Test" },
+					{ "Browser", "Chrome" }
+				  }
+			};
+
+			lastAnalysisResult = await ExceptionReportingService.ReportExceptionAsync(report);
+
+			if (lastAnalysisResult != null)
+			{
+				statusMessage = $"✅ Exception analyzed successfully! Classified as Level {lastAnalysisResult.SupportLevel}";
+				statusAlertClass = lastAnalysisResult.SupportLevel switch
+				{
+					1 => "alert-success",
+					2 => "alert-warning",
+					3 => "alert-danger",
+					_ => "alert-info"
+				};
+			}
+			else
+			{
+				statusMessage = "❌ Failed to analyze exception. Check if Azure Function is running.";
+				statusAlertClass = "alert-danger";
+			}
+		}
+		catch (Exception ex)
+		{
+			Logger.LogError(ex, "Error handling exception test");
+			statusMessage = $"❌ Error: {ex.Message}";
+			statusAlertClass = "alert-danger";
+		}
+	}
+
+	private string GetHeaderClass(int supportLevel)
+	{
+		return supportLevel switch
+		{
+			1 => "bg-success text-white",
+			2 => "bg-warning text-dark",
+			3 => "bg-danger text-white",
+			_ => "bg-secondary text-white"
+		};
+	}
+}
